@@ -78,9 +78,7 @@ Never run a bare `decodo setup` — it opens an interactive prompt you cannot dr
 Not installed? `npx -y @decodo/cli <command>` needs no install. For a persistent command:
 
 ```bash
-curl -fsSL https://decodo.github.io/cli/install.sh | sh   # macOS / Linux
-irm https://decodo.github.io/cli/install.ps1 | iex        # Windows PowerShell
-npm install -g @decodo/cli                                # any platform
+npm install -g @decodo/cli@3   # any platform
 ```
 
 If install or `PATH` fails, follow the `decodo-recovery` rule in this plugin — do not
