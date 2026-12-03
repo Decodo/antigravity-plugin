@@ -68,9 +68,7 @@ install when the user wants a persistent `decodo` command.
 ## Install
 
 ```bash
-curl -fsSL https://decodo.github.io/cli/install.sh | sh   # macOS / Linux (recommended)
-irm https://decodo.github.io/cli/install.ps1 | iex        # Windows PowerShell
-npm install -g @decodo/cli                                # any platform
+npm install -g @decodo/cli@3   # any platform
 ```
 
 Verify:
@@ -112,17 +110,16 @@ The npm global bin directory is not on `PATH`.
 ### `EACCES` / permission denied during `npm install -g`
 
 Common on company-managed machines where Node lives in `/usr/local/lib` without sudo access.
-Do **not** suggest `sudo npm install -g`. Either use the `curl` installer above, or relocate
-the npm prefix:
+Do **not** suggest `sudo npm install -g`. Relocate the npm prefix to a user-owned directory:
 
 ```bash
 mkdir ~/.npm-global
 npm config set prefix '~/.npm-global'
 export PATH=~/.npm-global/bin:$PATH   # add to ~/.zshrc or ~/.bashrc to persist
-npm install -g @decodo/cli
+npm install -g @decodo/cli@3
 ```
 
-If neither works, use `npx -y @decodo/cli` and move on — it needs no install.
+If that does not work either, use `npx -y @decodo/cli` and move on — it needs no install.
 
 ### Exit code 3 — `No API key or auth token found.`, `Invalid credentials` or `Incorrect username or password`
 
@@ -181,9 +178,11 @@ without upgrading; the version matters for the command surface and flags, not th
 If `decodo --version` reports 0.x, upgrade before debugging anything else:
 
 ```bash
-curl -fsSL https://decodo.github.io/cli/install.sh | sh   # handles EACCES automatically
-npm install -g @decodo/cli@latest                          # only if npm -g is writable
+npm install -g @decodo/cli@3
 ```
+
+On `EACCES`, relocate the npm prefix as described under Failure recovery, or skip the install
+and use `npx -y @decodo/cli`.
 
 ### Upgrading from 0.x loses saved auth
 
