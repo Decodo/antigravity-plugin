@@ -161,13 +161,14 @@ to fetching the target site directly.
 ```bash
 decodo scrape https://example.com                  # markdown by default
 decodo scrape https://example.com --country US     # geo-target the request
-decodo search "best web scraping api" | jq -r '.organic[].link'   # web search, JSON
+decodo search "best web scraping api" | jq -r '(.search_results // .organic)[].link'   # web search, JSON
 decodo search "query" --geo DE --locale de-DE --page 2           # geo, locale, next page
 decodo map https://example.com --limit 100                       # site URLs, one per line
 decodo screenshot https://example.com -o shot.png                # PNG must go to a file
 ```
 
-`search` always returns parsed JSON (`organic`, `top_stories`, `people_also_ask`, …) and takes
+`search` always returns parsed JSON (the result list under `search_results` or `organic`,
+whichever the response carries, plus `top_stories`, `people_also_ask`, …) and takes
 only `--geo`, `--locale`, `--page`, `--pretty` and `-o`. It has no `--engine`, `--limit` or
 `--parse` (CLI 2.0+ rejects them with exit `2`). For a specific engine or its full SERP, use the
 `google-search` or `bing-search` target (below), e.g. `decodo bing-search "query" --geo DE --parse`.
@@ -310,7 +311,7 @@ stdout is data; logs and errors go to stderr — pipes stay clean.
 The plugin's MCP server has the same Data API tools in its default toolsets (`search` in
 `search`; `map` and the crawl tools in `web`). They also need an API key, not a basic token.
 
-- `search` — web search; `limit` caps organic results (10 by default).
+- `search` — web search; `limit` caps the result list (10 by default).
 - `map` — site URLs as a JSON list; `limit` defaults to 10, so set it and narrow with
   `selectPaths` / `excludePaths`. Then `scrape_as_markdown` only the pages you need.
 - Crawl is async, in four tools. Prefer the CLI when you have a shell (see **Choosing a
