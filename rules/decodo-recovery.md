@@ -20,7 +20,7 @@ Scraper API request failed (401): Authentication failed.
 ```
 
 **The server being connected tells you nothing.** It accepts `initialize` and `tools/list` with
-any `Authorization` header — a wrong token, or the literal `Basic ${DECODO_AUTH_TOKEN}`
+any `Authorization` header — a wrong token, or the literal `Bearer ${DECODO_AUTH_TOKEN}`
 placeholder — so the tools are listed and only the first real call fails. Read a 401 here as a
 missing or wrong credential, never as a Decodo outage, and never as a reason to retry the same
 call.
@@ -32,12 +32,13 @@ placeholder case happens when the plugin was switched on some other way (for exa
 The fix is the **plugin variable**, not `decodo setup` — the CLI's config is a separate store and
 writing to it will not help. Tell the user:
 
-> Start `agy`, open `/plugin`, select Decodo, turn it on and paste your key as
-> **DECODO_AUTH_TOKEN** — or in the app, open Customizations → Installed → Decodo. Then start a
-> new session.
+> Start `agy`, open `/plugin`, select Decodo, turn it on and enter your key in the
+> **DECODO_AUTH_TOKEN** field — or in the app, open Customizations → Installed → Decodo. Then
+> start a new session.
 
 You cannot do this for the user: `agy plugin enable decodo` refuses while the variable is unset,
-and `/plugin` is interactive. API keys come from
+and `/plugin` is interactive. Do not ask for the key in chat either: it goes into that dialog
+and nowhere else. API keys come from
 <https://dashboard.decodo.com/web-data/playground> (free account = up to 10K requests, no card).
 
 **No Decodo MCP tools at all** usually means the plugin is still disabled waiting for that
@@ -56,13 +57,17 @@ context cost.
 
 ## Zero-install first
 
-No install is needed to try a command:
+No global install is needed to try a command. `npx` downloads `@decodo/cli` from npm the first
+time it runs, and `npm install -g` installs it, so ask the user before the first download or
+install in a session:
 
 ```bash
-npx -y @decodo/cli whoami
+npx -y @decodo/cli@3 whoami
 ```
 
-If that works, every command in the skill works with the `npx -y @decodo/cli` prefix. Only
+Always pin the major version (`@decodo/cli@3`), never a bare `@decodo/cli` or `@latest`.
+
+If that works, every command in the skill works with the `npx -y @decodo/cli@3` prefix. Only
 install when the user wants a persistent `decodo` command.
 
 ## Install
@@ -85,17 +90,38 @@ setting one does not affect the other.
 The user needs a Web Data API key (or, on older plans, a basic auth token) from
 <https://dashboard.decodo.com/web-data/playground> (free account = up to 10K requests, no card).
 
+**You never handle the credential.** Chat messages go into the model context and the session
+transcript; shell commands you run go into tool-call logs, shell history and process arguments.
+So:
+
+- Never ask the user to paste a key or token into chat, and never use one that was pasted. If
+  it happens, say it is now in the session transcript and should be replaced in the dashboard,
+  then point at the steps below.
+- Never put a credential in a command you run: no `decodo setup --token ...`, no `--token`, no
+  `export DECODO_AUTH_TOKEN=...`.
+- Never `cat`, read, or echo it from a config file or the environment.
+
+The user authenticates **in their own terminal, outside this session**. Tell them to run:
+
 ```bash
-export DECODO_AUTH_TOKEN='<token>'     # preferred: no interaction, session-scoped
-decodo setup --token '<token>'         # persist to config
+decodo setup              # hidden prompt; validates against the API, saves only on success
+# without a global install:
+npx @decodo/cli@3 setup
 ```
 
-Never run a bare `decodo setup` — it opens an interactive prompt you cannot drive.
+That saves to the CLI config (`~/.config/decodo`), which your shell reads too, so nothing has to
+be passed back to you. The alternative is `export DECODO_AUTH_TOKEN=...` in their shell profile;
+your shell only sees it when Antigravity is started from a shell that has it, so prefer
+`decodo setup`.
+
+Do not run `decodo setup` yourself: its prompt is interactive, and typing the credential is the
+user's step.
 
 Precedence: `--token` → `DECODO_AUTH_TOKEN` → saved config.
 
-**Treat the token as a secret.** Never `cat`, read, or echo it from a config file to work
-around missing auth. If auth is missing, ask the user for a token.
+An exported `DECODO_AUTH_TOKEN` beats the saved config. If exit 3 persists after the user ran
+`decodo setup` and `decodo whoami` prints `source: env`, a stale variable is winning: tell the
+user to fix or unset it.
 
 ## Failure recovery (CLI)
 
@@ -103,7 +129,7 @@ around missing auth. If auth is missing, ask the user for a token.
 
 The npm global bin directory is not on `PATH`.
 
-1. Fall back to `npx -y @decodo/cli <command>` — this always works, prefer it over debugging.
+1. Fall back to `npx -y @decodo/cli@3 <command>` — this always works, prefer it over debugging.
 2. To fix properly: `npm bin -g` was removed in npm 9+; use `npm prefix -g` and add
    `<prefix>/bin` to `PATH`.
 
@@ -119,7 +145,7 @@ export PATH=~/.npm-global/bin:$PATH   # add to ~/.zshrc or ~/.bashrc to persist
 npm install -g @decodo/cli@3
 ```
 
-If that does not work either, use `npx -y @decodo/cli` and move on — it needs no install.
+If that does not work either, use `npx -y @decodo/cli@3` and move on — it needs no global install.
 
 ### Exit code 3 — `No API key or auth token found.`, `Invalid credentials` or `Incorrect username or password`
 
@@ -132,38 +158,33 @@ no "401", "unauthorized", or "auth required". The messages mean different things
 - `Incorrect username or password` — a basic auth token *is* configured, and the API rejected it.
 - Any exit 3 from `search`, `map` or `crawl` while `decodo whoami` shows `token:` (not
   `api key:`) — those three commands need an API key, and a basic token is never accepted there.
-  Ask the user for an API key; `scrape` and target commands keep working with the token.
+  Tell the user to set up an API key; `scrape` and target commands keep working with the token.
 
 ```bash
 decodo whoami        # shows the CONFIGURED source + masked token — does NOT validate it
 ```
 
 `whoami` makes no network call and exits **0** on a token the API would reject, so it tells you
-only whether something is set, never whether it works. Do not use it to confirm a fix. To
-validate a token, run `decodo setup --token '<token>'` — it verifies against the API and writes
-nothing on failure.
+only whether something is set, never whether it works. Do not use it to confirm a fix. The
+user's `decodo setup` validates against the API and writes nothing on failure; after that, the
+original command exiting 0 is the proof.
 
 Both auth errors end with the hint `Run 'decodo setup' to configure your API key or auth token`.
-**Ignore that hint** — a bare `decodo setup` opens an interactive prompt you cannot drive
-(see above). Use `decodo setup --token '<token>'` or `export DECODO_AUTH_TOKEN='<token>'`.
+That hint is for the user, not for you: relay it, do not run it (see **Authentication (CLI)**).
 
-Then, if an ask-user tool is available (such as `AskUserQuestion`), ask:
+Stop and tell the user, in these terms:
 
-**"How would you like to authenticate with Decodo?"**
+> Decodo needs an API key. Get one at <https://dashboard.decodo.com/web-data/playground>, then
+> run `decodo setup` (or `npx @decodo/cli@3 setup`) in your own terminal and paste the key at its
+> prompt. Don't paste it here. Tell me when it's done and I'll retry.
 
-1. **Paste an API key or auth token (Recommended)** — from <https://dashboard.decodo.com/web-data/playground>
-2. **Set it for this session only** — export `DECODO_AUTH_TOKEN`
-
-**Ask — do not route around it.** An auth failure is fixable by the user in seconds. Never
+**Stop — do not route around it.** An auth failure is fixable by the user in seconds. Never
 respond to exit 3 by fetching the target site directly (`curl`, `requests`, Playwright, a
 spoofed `User-Agent`), by switching to a different scraping provider or sibling skill, or by
 answering from memory as if it were live data. A raw fetch of an anti-bot-protected page
 returns blocked HTML or a CAPTCHA, so any value parsed out of it is silently wrong — worse
-than reporting the failure. Stop, ask, then retry the original command.
-
-For option 1 run `decodo setup --token '<token>'`; for option 2 `export DECODO_AUTH_TOKEN='<token>'`.
-Tell the user to add the export to `~/.zshrc` or `~/.bashrc` for persistence. Then retry the
-original command.
+than reporting the failure. Stop, wait for the user to finish setup, then retry the original
+command.
 
 ### Exit code 5 (rate limited), 6 (timeout), 7 (network/server)
 
@@ -172,27 +193,28 @@ the `decodo` skill.
 
 ## Version note
 
-Target `@decodo/cli` v1.0.0 or newer — v1.0.0 is the first stable release, and 0.x predates
-it. Target subcommands are generated from the API schema at runtime, so new targets appear
-without upgrading; the version matters for the command surface and flags, not the target list.
-If `decodo --version` reports 0.x, upgrade before debugging anything else:
+Target `@decodo/cli` v2.0.0 or newer; this plugin pins `@3`. Anything below 2.0.0 has no `map`
+or `crawl` and rejects the `search` flags the skill uses. Target subcommands are generated from
+the API schema at runtime, so new targets appear without upgrading; the version matters for the
+command surface and flags, not the target list. If `decodo --version` reports anything below
+2.0.0, upgrade before debugging anything else:
 
 ```bash
 npm install -g @decodo/cli@3
 ```
 
 On `EACCES`, relocate the npm prefix as described under Failure recovery, or skip the install
-and use `npx -y @decodo/cli`.
+and use `npx -y @decodo/cli@3`.
 
 ### Upgrading from 0.x loses saved auth
 
 0.x stored the token in a platform preferences directory (on macOS,
-`~/Library/Preferences/decodo/config.json`). 1.0.x reads `$DECODO_CONFIG_HOME`, else
+`~/Library/Preferences/decodo/config.json`). 1.0.0 and later read `$DECODO_CONFIG_HOME`, else
 `$XDG_CONFIG_HOME/decodo`, else `~/.config/decodo`. There is no automatic migration, so a
 freshly upgraded CLI reports `No API key or auth token found.` even though a token was configured before.
 
-A 0.x config holds `{"authToken": "..."}`, which 1.x still reads (1.x also accepts
-`{"apiKey": "..."}`), so migrate the file rather than asking the user to re-fetch a credential:
+A 0.x config holds `{"authToken": "..."}`, which later versions still read (they also accept
+`{"apiKey": "..."}`), so migrate the file rather than sending the user to re-fetch a credential:
 
 ```bash
 mkdir -p ~/.config/decodo

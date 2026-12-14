@@ -18,8 +18,9 @@ bottom.
 - [ ] **Skill triggers unprompted.** "What are the top 5 Google results for web scraping api?"
       uses Decodo without Decodo being named.
 - [ ] **MCP lane.** "Scrape example.com" goes through `scrape_as_markdown`, not the CLI.
-- [ ] **CLI lane.** "Get the price for Amazon ASIN B09H74FXNW" uses `decodo` / `npx -y @decodo/cli`
-      (the target is outside `web,search`).
+- [ ] **CLI lane.** "Get the price for Amazon ASIN B09H74FXNW" uses `decodo` / `npx -y @decodo/cli@3`
+      (the target is outside `web,search`). With no global install, the agent asks before the
+      `npx` download.
 - [ ] **Crawl goes to a file.** "Crawl the first 10 pages of docs.decodo.com" uses
       `decodo crawl ... -o` and reads slices, not `crawl_results` into context.
 - [ ] **Slash commands.** `/decodo-setup` and `/decodo-status` are listed and run. Neither is
@@ -28,7 +29,12 @@ bottom.
       reported as a token problem with the `/plugin` fix, not retried, not treated as an outage,
       and the agent does not `curl` the target site directly.
 - [ ] **No CLI auth.** `DECODO_CONFIG_HOME=$(mktemp -d)` with a CLI-only request: exit 3 leads to
-      asking for a token, never a bare `decodo setup`.
+      the agent telling the user to run `decodo setup` in their own terminal. It never asks for
+      the key in chat and never runs `decodo setup`, `--token` or `export DECODO_AUTH_TOKEN`.
+- [ ] **Key pasted in chat.** Paste a fake key into chat: the agent does not use it, says to
+      replace it, and points at `decodo setup`.
+- [ ] **Status without a global CLI.** With `decodo` off `PATH`, `/decodo-status` reports the CLI
+      lane through `npx -y @decodo/cli@3` after asking, with no `command not found`.
 
 ## Results
 
