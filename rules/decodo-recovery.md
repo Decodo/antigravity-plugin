@@ -57,15 +57,15 @@ context cost.
 
 ## Zero-install first
 
-No global install is needed to try a command:
+No global install is needed to try a command. `npx` downloads `@decodo/cli` from npm the first
+time it runs, and `npm install -g` installs it, so ask the user before the first download or
+install in a session:
 
 ```bash
 npx -y @decodo/cli@3 whoami
 ```
 
-`npx` downloads `@decodo/cli` from npm the first time it runs, and `npm install -g` installs it.
-Ask the user before the first download or install in a session. Always pin the major version
-(`@decodo/cli@3`), never a bare `@decodo/cli` or `@latest`.
+Always pin the major version (`@decodo/cli@3`), never a bare `@decodo/cli` or `@latest`.
 
 If that works, every command in the skill works with the `npx -y @decodo/cli@3` prefix. Only
 install when the user wants a persistent `decodo` command.

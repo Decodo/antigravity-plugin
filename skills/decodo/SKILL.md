@@ -59,15 +59,16 @@ Pick the lowest-friction path that works.
 
 ### 1. Check whether the CLI is already usable
 
+`npx` downloads `@decodo/cli` from npm the first time it runs, and `npm install -g` installs it.
+Ask the user before the first download or install in a session.
+
 ```bash
 decodo whoami          # what auth is CONFIGURED — does not check that it works
 # or, with nothing installed:
 npx -y @decodo/cli@3 whoami
 ```
 
-`npx` downloads `@decodo/cli` from npm the first time it runs, and `npm install -g` installs it.
-Ask the user before the first download or install in a session. Always pin the major version
-(`@decodo/cli@3`), never a bare `@decodo/cli` or `@latest`.
+Always pin the major version (`@decodo/cli@3`), never a bare `@decodo/cli` or `@latest`.
 
 - Exit 0 with a token printed → a token is *configured*. That is all it means. Do not tell the
   user Decodo is "authenticated" or "set up" on this basis — you do not know that yet. Skip to
