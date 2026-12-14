@@ -62,19 +62,22 @@ Pick the lowest-friction path that works.
 ```bash
 decodo whoami          # what auth is CONFIGURED — does not check that it works
 # or, with nothing installed:
-npx -y @decodo/cli whoami
+npx -y @decodo/cli@3 whoami
 ```
+
+`npx` downloads `@decodo/cli` from npm the first time it runs, and `npm install -g` installs it.
+Ask the user before the first download or install in a session. Always pin the major version
+(`@decodo/cli@3`), never a bare `@decodo/cli` or `@latest`.
 
 - Exit 0 with a token printed → a token is *configured*. That is all it means. Do not tell the
   user Decodo is "authenticated" or "set up" on this basis — you do not know that yet. Skip to
   **Usage**; the first real command is the auth test.
 - Exit 3 (`No API key or auth token found.`) → continue to step 2.
-- `decodo: command not found` → use `npx -y @decodo/cli ...` for everything, or install (step 3).
+- `decodo: command not found` → use `npx -y @decodo/cli@3 ...` for everything, or install (step 3).
 
 `whoami` prints the active source and a masked token and makes **no network call**, so an
 expired or invalid token still exits **0**. Never read an exit-0 `whoami` as "authenticated".
-To confirm a token actually works, run `decodo setup --token '<token>'` (it validates against
-the API first) or just run the real command and handle exit 3.
+To confirm a token actually works, run the real command and handle exit 3.
 
 ### 2. Authenticate
 
@@ -86,26 +89,32 @@ A basic auth token works for `scrape`, `screenshot` and target commands, but `se
 `api key:` or `token:` so you can tell which one is set. If the user only has a basic token and
 asks for search, map or crawl, tell them they need an API key from the dashboard.
 
-Prefer the environment variable — it needs no interaction and is easy to scope to a session:
+**The user authenticates in their own terminal, outside this session. You never handle the
+credential.** Tell them to run one of these and enter the key at the hidden prompt:
 
 ```bash
-export DECODO_AUTH_TOKEN='<token>'
+decodo setup              # validates against the API, saves only on success
+# without a global install:
+npx @decodo/cli@3 setup
 ```
 
-To persist it to the CLI config non-interactively:
+It saves to the CLI config, which your shell reads too. Then retry the command.
 
-```bash
-decodo setup --token '<token>'      # validates against the API, saves only on success
-```
+- Never ask for a key or token in chat, and never use one pasted there: chat goes into the model
+  context and session transcripts. If one is pasted, say it should be replaced in the dashboard
+  and point back at `decodo setup`.
+- Never put a credential in a command you run (`decodo setup --token ...`, `--token`,
+  `export DECODO_AUTH_TOKEN=...`): it lands in tool-call logs, shell history and process
+  arguments.
+- Never run `decodo setup` yourself; its prompt is interactive and is the user's step. The CLI's
+  auth errors end with `Run 'decodo setup' to configure your API key or auth token`. Relay that
+  to the user.
+- Never `cat`, read, or print the token from a config file (e.g. `~/.config/decodo/config.json`)
+  or the environment to work around missing auth.
 
-Do **not** run a bare `decodo setup` — it opens a hidden interactive prompt you cannot drive.
-The CLI's own auth errors end with the hint `Run 'decodo setup' to configure your API key or auth token`;
-ignore it and use `--token` or the env var.
-Token precedence: `--token` flag → `DECODO_AUTH_TOKEN` env → saved config.
-
-**Treat the token as a secret.** If `whoami` reports no auth, ask the user to set
-`DECODO_AUTH_TOKEN` or run `decodo setup --token <token>`. Never `cat`, read, or print the token
-from a config file (e.g. `~/.config/decodo/config.json`) to work around missing auth.
+Token precedence: `--token` flag → `DECODO_AUTH_TOKEN` env → saved config. So a stale exported
+variable beats what `decodo setup` saved: if exit 3 persists and `decodo whoami` prints
+`source: env`, tell the user to fix or unset it.
 
 ### 3. Install for repeat use (optional)
 
@@ -113,7 +122,7 @@ from a config file (e.g. `~/.config/decodo/config.json`) to work around missing 
 npm install -g @decodo/cli@3   # any platform
 ```
 
-`npx -y @decodo/cli <command>` works with zero install if you'd rather not install anything.
+`npx -y @decodo/cli@3 <command>` works without a global install. Ask before either, as in step 1.
 
 ## Choosing a surface
 
@@ -149,10 +158,10 @@ server read their tokens from different places; see **Setup** above for the CLI'
 
 A connected MCP server proves nothing about auth. It accepts `initialize` and `tools/list` with
 any `Authorization` header, even a wrong token or the literal placeholder
-`Basic ${DECODO_AUTH_TOKEN}`, so the tools appear either way. The failure shows up on the first
+`Bearer ${DECODO_AUTH_TOKEN}`, so the tools appear either way. The failure shows up on the first
 real call as `Scraper API request failed (401): Authentication failed.` Treat that as an unset or
-wrong token and ask the user for one; do not fall back to the CLI silently, and never fall back
-to fetching the target site directly.
+wrong token and tell the user to fix the plugin variable; do not fall back to the CLI silently,
+and never fall back to fetching the target site directly.
 
 ## Usage (CLI)
 

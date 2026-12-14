@@ -30,7 +30,7 @@ agy plugin list 2>&1
 ```
 
 **Connected does not mean authenticated.** The server accepts `initialize` and `tools/list` with
-any `Authorization` header, valid or not — including the literal `Basic ${DECODO_AUTH_TOKEN}`
+any `Authorization` header, valid or not — including the literal `Bearer ${DECODO_AUTH_TOKEN}`
 placeholder — so the tools appear even when the token is wrong. Every tool call then fails with:
 
 ```
@@ -43,9 +43,15 @@ treat it as a wrong or unset `DECODO_AUTH_TOKEN`, not as a Decodo outage.
 ## CLI lane
 
 ```bash
-decodo --version 2>&1 || npx -y @decodo/cli --version 2>&1
-decodo whoami 2>&1
+if command -v decodo >/dev/null 2>&1; then
+  decodo --version 2>&1; decodo whoami 2>&1
+else
+  npx -y @decodo/cli@3 --version 2>&1; npx -y @decodo/cli@3 whoami 2>&1
+fi
 ```
+
+The `npx` branch downloads the package from npm. If `decodo` is not on `PATH`, ask the user
+before running it; if they decline, report the CLI as "not installed".
 
 Report version and auth source. Things to state plainly rather than paper over:
 
@@ -54,7 +60,8 @@ Report version and auth source. Things to state plainly rather than paper over:
 - **Version below 1.0.0** → flag it. 0.x stored config in a different directory and has no
   migration, so an upgrade looks like lost auth.
 - **Version below 2.0.0** → flag it. It has no `map` or `crawl`, and its `search` flags differ
-  from the skill's; `npx -y @decodo/cli@latest` or reinstalling gets the current version.
+  from the skill's; `npm install -g @decodo/cli@3` or `npx -y @decodo/cli@3` gets a supported
+  version.
 
 Exit 3 means no usable credential (`No API key or auth token found.`) or a rejected one
 (`Invalid credentials` for an API key, `Incorrect username or password` for a basic auth token).

@@ -26,16 +26,15 @@ Decodo on and paste the key. Or run `/decodo-setup` and let the agent walk you t
 
 The key you paste in `/plugin` only reaches the hosted MCP server. The skill uses the `decodo` CLI
 for targets the MCP toolsets don't cover (Amazon, Walmart, Reddit, crawls), and the CLI keeps its
-own credential. Give it the same key once:
+own credential. Give it the same key once, in your own terminal:
 
 ```bash
-npx -y @decodo/cli setup --token '<your-key>'   # saved for every session
-# or, for the current shell only:
-export DECODO_AUTH_TOKEN='<your-key>'
+npx @decodo/cli@3 setup   # paste the key at the hidden prompt; saved for every session
 ```
 
-Check it with `npx -y @decodo/cli whoami`. Skip this and the agent asks for the key the first
-time it needs the CLI.
+Check it with `npx @decodo/cli@3 whoami`. The agent never asks for the key in chat and never
+runs this for you: skip it and the agent stops and points you back here the first time it needs
+the CLI.
 
 To try it from a clone:
 

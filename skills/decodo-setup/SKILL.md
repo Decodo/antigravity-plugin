@@ -11,11 +11,14 @@ Get the user from nothing to a working Decodo surface. Do not scrape anything in
 
 ## 1. Find out what already works
 
-Run both checks before asking the user for anything:
+Check both lanes before asking the user which one they want:
 
 ```bash
-decodo whoami 2>&1 || npx -y @decodo/cli whoami 2>&1
+command -v decodo >/dev/null 2>&1 && decodo whoami 2>&1
 ```
+
+No output means `decodo` is not on `PATH`, which is not an auth failure. Ask the user before running `npx -y @decodo/cli@3 whoami`: it
+downloads the package from npm.
 
 And look at your own tool list for Decodo MCP tools (`scrape_as_markdown`, `search`, `map`, …).
 
@@ -32,9 +35,10 @@ the same way except for search, map and crawl, which need an API key. Point the 
 <https://dashboard.decodo.com/web-data/playground> — a free account gives up to 10K requests with
 no card.
 
-**Never read, `cat`, echo, or log the token**, and never write it into a file the user tracks in
-git. If a token is already configured somewhere, do not extract it to reuse it elsewhere — ask
-for it.
+**You never handle the key.** Do not ask for it in chat and do not use one pasted there (say it
+should be replaced in the dashboard). Do not put it in a command you run. Never read, `cat`,
+echo, or log it, and never write it into a file. If a key is already configured somewhere, do
+not extract it to reuse it elsewhere. The user enters it again themselves, in the steps below.
 
 ## 3. Authenticate the lane the user wants
 
@@ -53,8 +57,8 @@ The MCP server is declared in this plugin's `mcp_config.json`; it needs the toke
 `DECODO_AUTH_TOKEN` plugin variable. Antigravity keeps the plugin disabled until that variable is
 filled in, and the setup dialog is a UI step you cannot do for the user. Tell them:
 
-> Start `agy`, open `/plugin`, select Decodo, turn it on and paste your key when asked — or in
-> the app, open Customizations → Installed → Decodo and turn it on. Then start a new session.
+> Start `agy`, open `/plugin`, select Decodo, turn it on and enter your key in the dialog — or
+> in the app, open Customizations → Installed → Decodo and turn it on. Then start a new session.
 
 You cannot do this step for the user: `agy plugin enable decodo` refuses a plugin whose MCP
 variables are unset and points at the `/plugin` menu, which is interactive.
@@ -68,18 +72,25 @@ Confirm by checking that Decodo tools appear in the tool list of a new session.
 
 ### CLI
 
+The user does this step in their own terminal, outside this session. Tell them to run:
+
 ```bash
-export DECODO_AUTH_TOKEN='<token>'     # session-scoped, no interaction
-decodo setup --token '<token>'         # persist to config, validates against the API
+decodo setup              # hidden prompt; validates against the API, saves only on success
+# without a global install:
+npx @decodo/cli@3 setup
 ```
 
-Never run a bare `decodo setup` — it opens an interactive prompt you cannot drive.
+It saves to the CLI config, which your shell reads too. Do not run `decodo setup` yourself, with
+or without `--token`, and do not `export DECODO_AUTH_TOKEN=...` in a command you run.
 
-Not installed? `npx -y @decodo/cli <command>` needs no install. For a persistent command:
+Not installed? `npx -y @decodo/cli@3 <command>` needs no global install. For a persistent
+command:
 
 ```bash
 npm install -g @decodo/cli@3   # any platform
 ```
+
+Ask the user before the first `npx` download or `npm install` in a session.
 
 If install or `PATH` fails, follow the `decodo-recovery` rule in this plugin — do not
 improvise, and never suggest `sudo npm install -g`.
@@ -87,11 +98,10 @@ improvise, and never suggest `sudo npm install -g`.
 ## 4. Prove it works
 
 `decodo whoami` exits **0** on a token the API would reject — it reads local config and makes no
-network call, so it never proves auth. Validate with a real call:
+network call, so it never proves auth. The user's `decodo setup` already validated the key
+against the API; confirm from your side with one cheap live request:
 
 ```bash
-decodo setup --token '<token>'     # verifies against the API, writes nothing on failure
-# or a cheap live request:
 decodo scrape https://example.com
 ```
 

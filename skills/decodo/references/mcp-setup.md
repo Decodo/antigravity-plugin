@@ -17,6 +17,13 @@ authenticates with the same credential used everywhere else: a Web Data API **ke
 (free tier: up to 10K requests, no card). `search`, `map` and the crawl tools need an API key;
 a basic auth token is rejected on those.
 
+The hosted server reads the credential type from the value, not from the scheme, so either
+credential works under either scheme. That is why this plugin's `mcp_config.json` sends
+`Bearer ${DECODO_AUTH_TOKEN}` for both. What decides search, map and crawl is whether the value
+is an API key.
+
+Put the credential into the client's config yourself. Do not paste it into an agent chat.
+
 ## Hosted server — generic config
 
 Most MCP clients accept a remote server by URL + headers. Add:
