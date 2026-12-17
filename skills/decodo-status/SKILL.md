@@ -1,6 +1,6 @@
 ---
 name: decodo-status
-description: Report which Decodo surfaces are live in this session — MCP tools, CLI version and auth, enabled toolsets — without scraping anything. Run only when the user invokes /decodo-status.
+description: Report which Decodo surfaces are live in this session (MCP tools, CLI version and auth, enabled toolsets) without scraping anything. Run only when the user invokes /decodo-status. Don't use for scraping, setup, or non-Decodo checks.
 disable-model-invocation: true
 license: MIT
 ---
@@ -14,13 +14,18 @@ Diagnose, do not fix. Report what is true, then name the single next step if som
 Check your own tool list for Decodo tools. Report:
 
 - **Tools present?** yes / no
-- **Which ones**, and therefore which toolsets are enabled (`scrape_as_markdown`/`screenshot`/`map`/`crawl_*` →
-  `web`; `search`/`google_search` → `search`; `amazon_*`/`walmart_*`/`target_*` →
-  `ecommerce`; `tiktok_*`/`youtube_*` → `social_media`; `chatgpt`/`google_ai_mode` → `ai`).
-  The plugin ships `web,search`.
+- **Which ones**, and therefore which toolsets are enabled. The plugin ships `web,search`.
+  - `scrape_as_markdown`, `screenshot`, `map`, `crawl_*` → `web`
+  - `search`, `google_search`, `google_ads`, `google_lens`, `google_travel_hotels`,
+    `bing_search` → `search`
+  - `amazon_*`, `walmart_*`, `target_*`, `tiktok_shop_*` → `ecommerce`
+  - `tiktok_post`, `youtube_*` → `social_media`
+  - `chatgpt`, `google_ai_mode` → `ai`
 
-Do not call a tool just to test it — that bills a request. Presence in the tool list is the
-check.
+  The hosted server hides some of these, so a toolset can be on with fewer tools than listed.
+
+Do not call a tool just to test it: that is /decodo-setup's job, and it uses the free probe.
+Presence in the tool list is the check.
 
 **No Decodo tools at all** usually means the plugin is still disabled: Antigravity keeps it off
 until `DECODO_AUTH_TOKEN` is filled in. Check with:
@@ -29,16 +34,22 @@ until `DECODO_AUTH_TOKEN` is filled in. Check with:
 agy plugin list 2>&1
 ```
 
-**Connected does not mean authenticated.** The server accepts `initialize` and `tools/list` with
-any `Authorization` header, valid or not — including the literal `Bearer ${DECODO_AUTH_TOKEN}`
-placeholder — so the tools appear even when the token is wrong. Every tool call then fails with:
+**Plugin enabled, but the Decodo server shows an auth error or a sign-in prompt and no tools**
+means a wrong or unset `DECODO_AUTH_TOKEN`. The server verifies the credential when a client
+connects and answers 401 to a wrong token or to the literal `Bearer ${DECODO_AUTH_TOKEN}`
+placeholder.
+
+**Listed tools are not proof of auth.** When the server cannot verify the credential it lets the
+request through, and it caches an accepted result for a few minutes, so a tool call can still
+fail with:
 
 ```
 Scraper API request failed (401): Authentication failed.
 ```
 
-So report the MCP lane as "connected — token unverified", and if the user has seen that 401,
-treat it as a wrong or unset `DECODO_AUTH_TOKEN`, not as a Decodo outage.
+So report listed tools as "connected, token not tested by a call", and if the user has seen
+`Authentication failed.`, treat it as a wrong or unset `DECODO_AUTH_TOKEN`, not as a Decodo
+outage.
 
 ## CLI lane
 

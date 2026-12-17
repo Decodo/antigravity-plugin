@@ -12,7 +12,7 @@ everywhere else — a Web Data API **key**, or on older plans a **basic auth tok
 ## Target names
 
 The API uses **snake_case** target values (`universal`, `google_search`, `amazon_product`,
-`bing_search`, `reddit_post`, …) — the CLI's kebab-case names (`google-search`) map directly to
+`bing_search`, `tiktok_post`, …). The CLI's kebab-case names (`google-search`) map directly to
 these. Full list and per-target params: <https://help.decodo.com/docs/web-scraping-api-targets>
 and <https://help.decodo.com/docs/web-scraping-api-parameters>.
 
@@ -72,7 +72,7 @@ curl -s https://data.decodo.com/v1/search "${H[@]}" -d '{"query":"rust web scrap
 
 # Map → .results[].content.links[].url
 curl -s https://data.decodo.com/v1/map "${H[@]}" \
-  -d '{"url":"https://example.com","limit":100,"select_paths":["/blog/*"]}'
+  -d '{"url":"https://example.com","limit":100,"select_paths":["^/blog/"]}'
 
 # Crawl: start (returns crawl_id), poll status, then page through results with `next`
 curl -s https://data.decodo.com/v1/crawl "${H[@]}" -d '{"url":"https://example.com","limit":50}'
