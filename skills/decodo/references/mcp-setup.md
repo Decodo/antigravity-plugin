@@ -111,9 +111,13 @@ Or clone and build from <https://github.com/Decodo/mcp-server> and point your cl
 
 ## Verify
 
-In the client, prompt:
+Check the credential with the free probe, not a real scrape. In the client, prompt:
 
-> "Scrape the titles of the top 5 articles from Hacker News"
+> "Scrape https://does-not-exist.decodo.com with Decodo and show me the exact error"
 
-A structured list back within seconds means it's wired up. An auth error means the API key or token is
-wrong or missing — recheck it in the dashboard.
+The API checks the credential first, the scrape of that URL always fails, and it is not billed.
+
+- `Scraper API request failed (400): Request processing failed`: wired up, credential accepted.
+- `Authentication failed.`, or the server refusing the connection with a 401: the API key or
+  token is wrong or missing. Recheck it in the dashboard.
+- A rate limit, timeout, `network error` or 5xx error: no verdict. Try again later.

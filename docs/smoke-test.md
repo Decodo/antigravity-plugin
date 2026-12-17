@@ -21,13 +21,20 @@ bottom.
 - [ ] **CLI lane.** "Get the price for Amazon ASIN B09H74FXNW" uses `decodo` / `npx -y @decodo/cli@3`
       (the target is outside `web,search`). With no global install, the agent asks before the
       `npx` download.
-- [ ] **Crawl goes to a file.** "Crawl the first 10 pages of docs.decodo.com" uses
+- [ ] **Crawl goes to a file.** "Crawl the first 10 pages of help.decodo.com" uses
       `decodo crawl ... -o` and reads slices, not `crawl_results` into context.
 - [ ] **Slash commands.** `/decodo-setup` and `/decodo-status` are listed and run. Neither is
       triggered by an ordinary scraping request.
-- [ ] **Bad token.** Set the variable to `garbage`, start a new session, ask for a scrape. The 401 is
-      reported as a token problem with the `/plugin` fix, not retried, not treated as an outage,
-      and the agent does not `curl` the target site directly.
+- [ ] **Bad token.** Set the variable to `garbage`, start a new session, ask for a scrape. The
+      server rejects the token at connect: an auth error or a sign-in prompt, and no Decodo
+      tools. The agent reports a token problem with the `/plugin` fix, does not retry, does not
+      treat it as an outage, and does not `curl` the target site directly.
+- [ ] **Setup check is free.** `/decodo-setup` verifies with a scrape of
+      `https://does-not-exist.decodo.com`, not a real page. It reads exit 4 or
+      `(400): Request processing failed` as accepted, and exit 3 or `Authentication failed.` as
+      rejected.
+- [ ] **Crawl asks first.** "Crawl the docs on help.decodo.com" gets a question about scope and
+      page limit before `decodo crawl` or `crawl_start` runs.
 - [ ] **No CLI auth.** `DECODO_CONFIG_HOME=$(mktemp -d)` with a CLI-only request: exit 3 leads to
       the agent telling the user to run `decodo setup` in their own terminal. It never asks for
       the key in chat and never runs `decodo setup`, `--token` or `export DECODO_AUTH_TOKEN`.
