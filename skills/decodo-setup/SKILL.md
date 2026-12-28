@@ -1,13 +1,14 @@
 ---
 name: decodo-setup
-description: Get Decodo working in Antigravity — fetch an API key (or token), then authenticate the MCP server, the CLI, or both. Run only when the user invokes /decodo-setup.
+description: Get Decodo working in Antigravity by fetching an API key (or token), then authenticating the MCP server, the CLI, or both. Run only when the user invokes /decodo-setup. Don't use for scraping, search or crawl tasks, or for status checks (use /decodo-status).
 disable-model-invocation: true
 license: MIT
 ---
 
 # Set up Decodo
 
-Get the user from nothing to a working Decodo surface. Do not scrape anything in this skill.
+Get the user from nothing to a working Decodo surface. Do not run a billed scrape in this
+skill: step 4 checks the credential with a probe that is free.
 
 ## 1. Find out what already works
 
@@ -68,7 +69,9 @@ request, so leave it there — the CLI covers e-commerce, social media and AI ta
 context cost. A user who really wants those as MCP tools can edit `toolsets=` in the installed
 plugin's `mcp_config.json`.
 
-Confirm by checking that Decodo tools appear in the tool list of a new session.
+Confirm by checking that Decodo tools appear in the tool list of a new session. A wrong key
+fails at connect: Antigravity shows an auth error on the Decodo server or offers a sign-in, and
+lists no Decodo tools. The fix is still the plugin variable.
 
 ### CLI
 
@@ -87,7 +90,7 @@ Not installed? `npx -y @decodo/cli@3 <command>` needs no global install. For a p
 command:
 
 ```bash
-npm install -g @decodo/cli@3   # any platform
+npm install -g @decodo/cli@3   # any platform with Node 22+
 ```
 
 Ask the user before the first `npx` download or `npm install` in a session.
@@ -97,16 +100,33 @@ improvise, and never suggest `sudo npm install -g`.
 
 ## 4. Prove it works
 
-`decodo whoami` exits **0** on a token the API would reject — it reads local config and makes no
-network call, so it never proves auth. The user's `decodo setup` already validated the key
-against the API; confirm from your side with one cheap live request:
+`decodo whoami` exits **0** on a token the API would reject: it reads local config and makes no
+network call, so it never proves auth. Listed MCP tools are not proof either: the server lets a
+request through when it cannot verify the credential.
+
+Check each lane you set up with the free credential probe, a scrape of
+`https://does-not-exist.decodo.com`. The API checks the credential first, the scrape of that URL
+always fails, and it is not billed. The probe needs no confirmation. Running it through `npx`
+because `decodo` is not installed is a download, and that still needs the user's yes (step 3).
 
 ```bash
-decodo scrape https://example.com
+decodo scrape https://does-not-exist.decodo.com; echo "exit $?"
 ```
 
-For MCP, one `scrape_as_markdown` call on `https://example.com` is the equivalent. A connected
-server with tools listed is not proof: it accepts any `Authorization` header at connect time.
+- Exit **4** with `Request processing failed`: the credential is accepted.
+- Exit **4** with any other message: no verdict. Report the message.
+- Exit **3**: the credential is missing or rejected.
+- Anything else (5 rate limit, 6 timeout, 7 network or server error, 1, 2): no verdict. Try
+  again later.
+
+For MCP, call `scrape_as_markdown` with that URL.
+
+- `Scraper API request failed (400): Request processing failed`: accepted.
+- An error ending in `Authentication failed.`, or the server refusing the connection with a 401:
+  rejected.
+- A rate limit, timeout, `network error` or 5xx error: no verdict. Try again later.
+
+Do not scrape a real page to test. That is a billed request and needs the user's yes first.
 
 Then tell the user which lane is live and stop. Do not chain into the task they mentioned
 earlier unless they asked you to.

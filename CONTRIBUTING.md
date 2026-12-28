@@ -5,7 +5,7 @@
 ```text
 .antigravity-plugin/plugin.json   # manifest (strict schema: unknown keys are rejected)
 mcp_config.json                   # hosted MCP server + DECODO_AUTH_TOKEN variable
-assets/logo.svg                   # square logo, adapts to light/dark
+assets/logo.svg                   # square logo, white mark on an opaque dark card
 skills/decodo/SKILL.md            # capability surface
 skills/decodo/references/         # MCP client config, raw HTTP recipes
 skills/decodo-setup/SKILL.md      # /decodo-setup (user-invoked only)
@@ -48,8 +48,10 @@ node scripts/validate.mjs           # the CI validator
 node --test scripts/*.test.mjs      # its tests
 ```
 
-Expected `agy` output is one note — `server "decodo" declares variables, so the plugin is off
-until the user fills them in` — and `skills 3 · rules 1 · mcpServers 1`. Anything else is a
+Expected `agy` output (1.5.29) is one note, `mcp_config.json: server "decodo" declares variables,
+so the plugin is off until the user fills them in; if config.json turns it on first, the server
+starts with the placeholders as written`, and
+`skills 3 · agents 0 · rules 1 · hooks 0 · mcpServers 1 · sidecars 0`. Anything else is a
 regression.
 
 ## Testing locally
@@ -86,7 +88,7 @@ means the CLI lane.
 
 **A live MCP server hides the skill.** When Decodo MCP tools are in the tool list, the agent
 calls them for scrape, search and map — the skill's CLI lane is never exercised. To test the
-skill, ask for a target outside `web,search` (an Amazon product or a Reddit thread).
+skill, ask for a target outside `web,search` (an Amazon or Walmart product).
 
 ## Versioning and releases
 
